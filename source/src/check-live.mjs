@@ -32,7 +32,7 @@ const browser=await chromium.launch({
 try {
   const page=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'reduce'});
   const errors=[];
-  page.on('pageerror',error=>errors.push(error.message));
+  page.on('pageerror',error=>errors.push(error.stack || error.message));
   page.on('request',request=>{if(request.method()!=='GET')errors.push(request.method()+' '+request.url());});
   await page.goto(url);
   await page.evaluate(()=>{
@@ -134,6 +134,15 @@ try {
   await page.click('#live-close');
   await page.evaluate(()=>window.allowLater(window.cameraSource()));
   await page.waitForFunction(()=>window.testTrack.readyState==='ended');
+  await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>window.cameraSource();});
+  for (const delay of [70,140,230,360,480]) {
+    await open();
+    await page.waitForFunction(()=>document.getElementById('live-state').textContent==='Scanning');
+    await page.waitForTimeout(delay);
+    await page.keyboard.press('Escape');
+    await stopped();
+  }
+  await page.waitForTimeout(1200);
   assert.deepEqual(errors,[]);
   console.log('Live camera test passed: automatic OCR, overlap, ordering, stop, resume, Braille navigation, mobile layout, clear, denial and late permission.');
 } finally {

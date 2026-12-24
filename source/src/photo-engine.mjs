@@ -123,7 +123,14 @@ export function createPhotoReader(signal, progress = () => {}) {
       signal.throwIfAborted();
       await worker.setParameters({ tessedit_pageseg_mode:mode });
       signal.throwIfAborted();
-      const result = await worker.recognize(input, {rotateAuto:autoTilt}, {blocks:true,text:true});
+      // Encode before dispatch. A user can close the camera while the browser
+      // converts a canvas, so check cancellation before handing bytes to OCR.
+      const blob = await new Promise(resolve => input.toBlob(resolve,'image/png'));
+      if (!blob) throw new Error('Could not capture the page. Try again.');
+      const bytes = await blob.arrayBuffer();
+      signal.throwIfAborted();
+      if (stopped) return empty;
+      const result = await worker.recognize(bytes, {rotateAuto:autoTilt}, {blocks:true,text:true});
       signal.throwIfAborted();
       return assess(result.data);
     };
