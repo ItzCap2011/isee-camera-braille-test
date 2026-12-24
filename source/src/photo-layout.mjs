@@ -119,3 +119,31 @@ export function orderPhotoLines(items, layout = 'auto') {
   ordered.push(...joinRows(right.filter(item => item.center >= floor), height));
   return { lines: ordered, layout: 'columns' };
 }
+
+const key = line => line.toLowerCase().replace(/\s+/g,' ').trim();
+
+// A camera often sees the bottom of the previous frame at the top of
+// the next. Only compare recent lines, so repeats later in a book survive.
+export function newLines(history, frame) {
+  const recent = history.slice(-Math.max(30,frame.length * 2)).map(key);
+  const incoming = frame.map(key);
+  if (!incoming.length) return [];
+  // Match the longest suffix first, even when a page contains a repeated line.
+  for (let n = Math.min(recent.length,incoming.length); n > 0; n--) {
+    if (incoming.slice(0,n).every((line,i)=>line===recent[recent.length-n+i])) return frame.slice(n);
+  }
+  // A smaller view of text already in the log, or a partially clipped top
+  // line with two matching lines underneath it, is still the same passage.
+  for (let start = recent.length-1; start >= 0; start--) {
+    const length = Math.min(incoming.length,recent.length-start);
+    let matches = 0;
+    for (let i=0; i<length; i++) {
+      if (incoming[i] === recent[start+i]) matches++;
+    }
+    if (matches===incoming.length) return [];
+    if (matches >= 2 && matches >= length-1 && recent[start+length-1]===incoming[length-1]) {
+      return frame.slice(length);
+    }
+  }
+  return frame;
+}

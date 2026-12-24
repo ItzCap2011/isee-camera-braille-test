@@ -87,32 +87,37 @@ function assess(data) {
   };
 }
 
-export async function readPhoto(url, signal, progress) {
+// A live session can reuse the English model. Read frames one at a time.
+export function createPhotoReader(signal, progress = () => {}) {
   let worker;
-  let timeout;
   let rejectJob;
   let stopped = false;
-  const interrupted = new Promise((_, reject) => {
-    rejectJob = reject;
-    timeout = setTimeout(() => reject(new Error('Photo reading timed out. Try again with a closer photo.')), 90000);
-  });
-  const abort = () => rejectJob(signal.reason);
-  signal.addEventListener('abort', abort, { once: true });
-  const recognize = async () => {
-    const image = await preparePhoto(url);
+  function close() {
+    if (stopped) return;
+    stopped = true;
+    signal.removeEventListener('abort',close);
+    rejectJob?.(signal.reason ?? new Error('Reader stopped.'));
+    worker?.terminate();
+  }
+  signal.addEventListener('abort',close,{once:true});
+
+  async function recognize(source) {
+    const image = await preparePhoto(source);
     signal.throwIfAborted();
     const empty = {lines:[], unclear:0, confidence:0};
     if (!image.hasInk || stopped) return empty;
-    worker = await createWorker('eng', OEM.LSTM_ONLY, {
-      ...recognitionPaths,
-      logger: message => {
-        if (!stopped) progress(message);
-      },
-      errorHandler: () => rejectJob(new Error('The photo reader could not start or finish. Check the connection and try again.')),
-    });
-    if (stopped) {
-      await worker.terminate();
-      return empty;
+    if (!worker) {
+      worker = await createWorker('eng', OEM.LSTM_ONLY, {
+        ...recognitionPaths,
+        logger: message => {
+          if (!stopped) progress(message);
+        },
+        errorHandler: () => rejectJob?.(new Error('The reader could not recognise text. Check the connection and try again.')),
+      });
+      if (stopped) {
+        await worker.terminate();
+        return empty;
+      }
     }
     const pass = async (input, mode, autoTilt) => {
       signal.throwIfAborted();
@@ -165,15 +170,35 @@ export async function readPhoto(url, signal, progress) {
       }
     }
     return best;
-  };
-  try {
+  }
+
+  async function read(source) {
     signal.throwIfAborted();
-    return await Promise.race([recognize(), interrupted]);
+    if (stopped || rejectJob) throw new Error('The reader is busy or closed.');
+    let timeout;
+    const interrupted = new Promise((_, reject) => {
+      rejectJob = reject;
+      timeout = setTimeout(() => reject(new Error('Reading timed out. Move closer and try again.')), 90000);
+    });
+    try {
+      return await Promise.race([recognize(source), interrupted]);
+    } catch (error) {
+      close();
+      throw error;
+    } finally {
+      rejectJob = undefined;
+      clearTimeout(timeout);
+    }
+  }
+  return {read, close};
+}
+
+export async function readPhoto(url, signal, progress) {
+  const reader = createPhotoReader(signal, progress);
+  try {
+    return await reader.read(url);
   } finally {
-    stopped = true;
-    signal.removeEventListener('abort', abort);
-    clearTimeout(timeout);
-    await worker?.terminate();
+    reader.close();
   }
 }
 

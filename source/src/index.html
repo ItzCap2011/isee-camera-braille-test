@@ -20,12 +20,13 @@
 <main class="frame">
   <section class="intro" aria-labelledby="title">
     <div>
-      <div class="release-note"><span>v1.1</span> Improved text recognition</div>
+      <div class="release-note"><span>v1.2</span> Live camera scanning</div>
       <h1 id="title">From print to Braille</h1>
-      <p>Take a photo of printed English and read it in Braille or listen to it aloud.</p>
+      <p>Scan printed English with your camera, then read it in Braille or listen aloud.</p>
       <div class="feature-tags"><span>Planned phone-free reader</span><span>Planned offline processing on the board</span><span>Both kits · S$2,499 target price</span></div>
       <div class="intro-actions">
-        <a class="control photo-primary" id="open-photo" href="#photo-tools">{{camera}} Scan a photo</a>
+        <button type="button" class="control photo-primary" data-open-live aria-haspopup="dialog">{{video}} Live scan</button>
+        <a class="control" id="open-photo" href="#photo-tools">{{camera}} Scan a photo</a>
         <a class="film-link" href="./book-demo.html">{{clapperboard}} Watch the animated book demo <span aria-hidden="true">↗</span></a>
       </div>
     </div>
@@ -85,8 +86,9 @@
         <div class="scan-icon">{{scan-text}}</div>
       </div>
       <div class="photo-tools" id="photo-tools">
+        <button type="button" class="control photo-primary" data-open-live aria-haspopup="dialog">{{video}} Live scan</button>
         <div class="photo-actions" role="group" aria-label="Read printed text from a photo">
-          <button type="button" class="control photo-primary" id="take-photo">{{camera}} Take photo</button>
+          <button type="button" class="control" id="take-photo">{{camera}} Take photo</button>
           <button type="button" class="control" id="choose-photo">{{upload}} Choose image</button>
           <input type="file" id="photo-source-camera" accept="image/*" capture="environment" hidden>
           <input type="file" id="photo-source-file" accept="image/*" hidden>
@@ -226,6 +228,41 @@
     <button type="button" class="control" id="cancel-camera">Cancel</button>
     <button type="button" class="control photo-primary" id="capture-frame" disabled>{{camera}} Capture and read</button>
   </div>
+</dialog>
+<dialog id="live-dialog" aria-labelledby="live-title">
+  <div class="live-head">
+    <h2 id="live-title">{{scan-text}} Live scan</h2>
+    <button class="control" id="live-close" type="button">{{x}} Close</button>
+  </div>
+  <div class="live-columns">
+    <section aria-labelledby="feed-title">
+      <div class="live-label"><h3 id="feed-title">Camera</h3><span id="live-state">Off</span></div>
+      <div class="live-frame">
+        <video id="live-feed" muted playsinline aria-label="Live camera feed"></video>
+        <div class="reticle" aria-hidden="true"></div>
+        <span id="live-placeholder">Camera off</span>
+      </div>
+      <div class="live-controls">
+        <button class="control" type="button" id="live-toggle">{{video}} <span>Start camera</span></button>
+        <p id="live-status" role="status"></p>
+      </div>
+    </section>
+    <section aria-labelledby="log-title">
+      <div class="live-label"><h3 id="log-title">Scanned text</h3><span id="live-count">0 lines</span></div>
+      <div class="live-paper">
+        <p id="live-empty">Hold the page steady. New lines will appear here in reading order.</p>
+        <div role="log" aria-labelledby="log-title" aria-relevant="additions" tabindex="0" id="live-scroll">
+          <ol id="live-lines"></ol>
+        </div>
+      </div>
+      <div class="live-controls">
+        <button class="control" type="button" id="live-clear" disabled>Clear</button>
+        <button class="control" type="button" id="live-copy" disabled>{{copy}} Copy</button>
+        <button class="control photo-primary" type="button" id="live-read" disabled>Read in Braille</button>
+      </div>
+    </section>
+  </div>
+  <p class="live-privacy">Video stays on this device. Closing stops the camera. Your log stays until you clear it or reload.</p>
 </dialog>
 <script>/*SCRIPT*/</script>
 </body>

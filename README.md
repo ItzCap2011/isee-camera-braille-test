@@ -5,6 +5,22 @@ print and displays it in an on-screen row of 28 six-dot Braille cells. The
 original preset scans, Braille lessons, read-aloud controls, and 3D model are
 also available.
 
+## v1.2 · Live camera scanning
+
+1. On the HTTPS website select **Live scan** and allow camera access. On a
+   computer the video is on the left and the numbered log is on the right.
+   On a narrow phone the log sits below the video.
+2. Hold the camera steady until the lines appear. Move down the page slowly,
+   keeping one or two complete lines in view so the reader can match them.
+   Each scan uses automatic reading order. Check the log for missed or
+   repeated text when the view changes, especially on complex pages.
+3. **Stop camera** freezes the log and releases the camera. **Start camera**
+   continues in the same log. Use **Copy** for plain text, or **Read in Braille**
+   to send a snapshot of the log to line, word and speech controls.
+4. **Close** and leaving the tab stop the camera. The original log stays in the
+   tab until **Clear** or reload. **Clear output** removes the separate copy sent
+   to the Braille reader. Frames are processed locally and never uploaded.
+
 ## Try the photo reader
 
 1. Open the site and select **Scan a photo**.
@@ -103,10 +119,14 @@ after rebuilding:
 
 ```sh
 node src/check-photo.mjs ..
+node src/check-live.mjs ..
 node src/check-accuracy.mjs ..
 ```
 
-The test scans generated book, two-column and menu images through the real
+The live test uses a simulated camera with changing printed lines and the
+real English recogniser. It checks overlap, repeated frames, camera shutdown,
+copy, Braille navigation, phone layout and permission errors.
+The photo test scans generated book, two-column and menu images through the real
 OCR engine. It also checks a virtual webcam, camera shutoff and denied camera
 permission. The accuracy check generates 20 JPEGs with known English text.
 It tests rotation, small type, shadows, glare, dark backgrounds and other

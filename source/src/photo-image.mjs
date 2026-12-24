@@ -129,6 +129,9 @@ function levelLighting(ctx, width, height, invert) {
 }
 
 export async function preparePhoto(url) {
+  // Live frames are already drawn at a bounded resolution by the camera.
+  if (url instanceof HTMLCanvasElement) return {original:url, ...analyse(url)};
+
   const source = new Image();
   source.src = url;
   try {

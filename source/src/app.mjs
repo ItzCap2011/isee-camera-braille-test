@@ -5,6 +5,7 @@ import {kits, formatPrice} from './kits.mjs';
 import {orderPhotoLines} from './photo-layout.mjs';
 import {loadPhotoTranslator, photoReadingUnits, readPhoto} from './photo-engine.mjs';
 import {connectPhotoCamera} from './photo-camera.mjs';
+import {connectLiveScan} from './live-scan.mjs';
 
 const el=id=>document.getElementById(id);
 const sample=el('sample'), cameraFrame=el('camera'), run=el('run');
@@ -30,6 +31,7 @@ const speech=createReadAloud({onChange:showSpeechControls,onEnd:()=>(photo || sa
 const closeCamera=connectPhotoCamera({
   button:photoButtons[0],input:el('photo-source-camera'),onPhoto:scanPhoto,onOpen:()=>speech.stop(),
 });
+const liveScan=connectLiveScan({onOpen:()=>speech.stop(),onRead:readLiveLog});
 const lessons=[...'abcdefghijklmnopqrstuvwxyz'].map(letter=>{
   const masks=encode(letter);
   const dots=Array.from({length:6},(_,i)=>i+1).filter(dot=>masks[0] & (1 << (dot-1)));
@@ -178,13 +180,14 @@ function setPower(value){
   viewer?.setPower(value);
   viewer?.setCameraActive(false);
   run.disabled=sample.disabled=lessonLetter.disabled=!value;
-  for(const button of photoButtons) button.disabled=!value;
+  for(const button of [...photoButtons,...liveScan.buttons]) button.disabled=!value;
   layoutSelect.disabled=!value;
   for(const button of photoModeButtons) button.disabled=!value;
   for(const button of document.querySelectorAll('button[data-sample]'))button.disabled=!value;
   el('drive-piezo').disabled=!value;
   if(!value){
     closeCamera();
+    liveScan.close();
     stage(0);
     cameraFrame.dataset.mode='raw';
     cameraState.textContent='Reader off';
@@ -314,7 +317,7 @@ function applyPhotoLayout() {
 function releasePhoto() {
   if(!photo) return;
   photo.controller.abort();
-  URL.revokeObjectURL(photo.url);
+  if(photo.url) URL.revokeObjectURL(photo.url);
   photo=null;
   photoPreview.removeAttribute('src');
   photoPreview.hidden=true;
@@ -329,10 +332,8 @@ function resetPhotoControls() {
   part=0;
 }
 
-async function scanPhoto(file) {
-  if(!file || !powered) return;
+function startReading(entry) {
   releasePhoto();
-  const entry={url:URL.createObjectURL(file),controller:new AbortController(),loading:true,progressStep:-1};
   photo=entry;
   scanGeneration++;
   running=false;
@@ -343,15 +344,33 @@ async function scanPhoto(file) {
   speech.stop();
   pages=[];
   page=0;
-  el('scan-title').textContent='Photo reader';
+  el('scan-title').textContent=entry.url?'Photo reader':'Live scan log';
+  el('clear-photo').textContent=entry.url?'Clear photo':'Clear output';
+  el('photo-layout').parentElement.hidden=!entry.url;
   el('scan-description').textContent='Print to English Braille';
   el('preset-controls').hidden=true;
   el('photo-session').hidden=false;
   el('camera-message').hidden=true;
+  showPage();
+}
+
+async function readLiveLog(lines,stillCurrent) {
+  const translator=await loadPhotoTranslator();
+  if(!powered || !stillCurrent()) return;
+  liveScan.close();
+  startReading({controller:new AbortController(),translator,detected:lines.map(text=>({text}))});
+  applyPhotoLayout();
+  updateMobilePanel('read');
+  el('go-to-braille').click();
+}
+
+async function scanPhoto(file) {
+  if(!file || !powered) return;
+  const entry={url:URL.createObjectURL(file),controller:new AbortController(),loading:true,progressStep:-1};
+  startReading(entry);
   photoPreview.onerror=()=>{if(photo===entry) photoPreview.hidden=true;};
   photoPreview.onload=()=>{if(photo===entry) photoPreview.hidden=false;};
   setPhotoProgress('Opening photo and loading the reading engine…');
-  showPage();
   try {
     if(file.size>30*1024*1024) throw new Error('Choose an image smaller than 30 MB.');
     photoPreview.src=entry.url;
