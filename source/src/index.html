@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#234237">
+<meta name="color-scheme" content="light">
+<title>iSee - Tactile Reader</title>
+<meta name="description" content="Use iSee to read printed English from a photo, navigate its Braille output, and explore the 3D tactile reader prototype.">
+<style>/*STYLE*/</style>
+</head>
+<body data-mobile-panel="explore">
+<a class="skip-link" href="#simulator">Skip to simulator</a>
+<header class="masthead">
+  <div class="frame topbar">
+    <div class="wordmark"><span class="brand-mark" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></span><span class="desktop-brand">iSee - Tactile Reader</span><span class="mobile-brand"><strong>iSee</strong><small>Tactile Reader</small></span></div>
+    <a class="control download" id="model-download" href="./tactile-reader.glb" download>{{download}}<span class="desktop-copy">Download 3D model</span><span class="mobile-copy">3D file</span></a>
+  </div>
+</header>
+<main class="frame">
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <div class="kicker"><span></span> ASSISTIVE TECHNOLOGY PROTOTYPE</div>
+      <h1 id="title">From print to Braille</h1>
+      <p>Take a photo of printed English and read it in Braille or listen to it aloud.</p>
+      <div class="feature-tags"><span>Planned phone-free reader</span><span>Planned offline processing on the board</span><span>Both kits · S$2,499 target price</span></div>
+      <div class="intro-actions">
+        <a class="control photo-primary" id="open-photo" href="#photo-tools">{{camera}} Scan a photo</a>
+        <a class="film-link" href="./book-demo.html">{{clapperboard}} Watch the animated book demo <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="intro-spec"><strong>28 cells</strong><span>168 refreshable pins</span></div>
+  </section>
+
+  <nav class="mobile-navigation" id="mobile-navigation" aria-label="Simulator sections">
+    <button type="button" data-mobile-panel="explore" aria-pressed="true" aria-controls="explore-panel">{{box}} 3D model</button>
+    <button type="button" data-mobile-panel="read" aria-pressed="false" aria-controls="reading-panel">{{scan-text}} Scan &amp; read</button>
+  </nav>
+  <div class="workspace" id="simulator" tabindex="-1">
+    <section class="viewer" id="explore-panel" aria-labelledby="viewer-title">
+      <div class="viewer-head">
+        <h2 id="viewer-title">{{box}} 3D model</h2>
+        <div class="segmented" role="group" aria-label="Model view">
+          <button type="button" data-view="system" aria-pressed="true">Assembled</button>
+          <button type="button" data-view="rear" aria-pressed="false">Rear / power</button>
+          <button type="button" data-view="exploded" aria-pressed="false">Exploded</button>
+          <button type="button" data-view="cutaway" aria-pressed="false">Piezo cutaway</button>
+        </div>
+      </div>
+      <div class="viewport" id="viewport" data-view="system">
+        <div id="render"></div>
+        <div class="overlay" aria-hidden="true">
+          <div class="model-label" id="label-0"><span></span><i></i><b></b></div>
+          <div class="model-label" id="label-1"><span></span><i></i><b></b></div>
+          <div class="model-label" id="label-2"><span></span><i></i><b></b></div>
+          <div class="model-label" id="label-3"><span></span><i></i><b></b></div>
+        </div>
+        <span id="model-context" class="model-context"><i></i> PRODUCT ASSEMBLY</span>
+        <button type="button" class="reset-view" id="reset-view" aria-label="Reset 3D view" title="Reset 3D view">{{focus}}</button>
+        <p id="render-error" hidden>3D requires a browser with WebGL enabled. The scan and pin pattern controls are still available.</p>
+        <div class="view-hint">{{move}} <span class="desktop-copy">Drag to rotate · Scroll to zoom</span><span class="mobile-copy">Drag to rotate · Pinch to zoom</span></div>
+      </div>
+      <div class="viewer-foot" id="view-summary">
+        <span>Reader enclosure <strong>195.4 × 134.8 × 26 mm</strong></span>
+        <span>Dot pitch <strong>2.45 mm</strong></span>
+      </div>
+      <div class="kit-options">
+        <label for="kit-variant">Glasses option</label>
+        <span class="select-wrap"><select id="kit-variant"></select>{{chevron-down}}</span>
+      </div>
+      <div class="device-controls">
+        <div><strong id="device-state" role="status">Reader on</strong><span>Direct glasses link · no router needed</span></div>
+        <button type="button" class="control" id="power-toggle" role="switch" aria-checked="true" aria-label="Reader power">{{power}} <span id="power-button-label">ON</span></button>
+      </div>
+      <div class="piezo-controls" id="piezo-controls" hidden>
+        <span><strong id="piezo-lift">0.00 mm</strong> simulated lift <small>· Motion magnified</small></span>
+        <button type="button" class="control" id="drive-piezo" aria-pressed="false">{{zap}} Raise pin</button>
+      </div>
+    </section>
+
+    <div class="reading-panel" id="reading-panel">
+    <section class="scan" aria-labelledby="scan-title">
+      <div class="scan-head">
+        <div><h2 id="scan-title">Scan simulator</h2><p id="scan-description">Preset glasses camera input</p></div>
+        <div class="scan-icon">{{scan-text}}</div>
+      </div>
+      <div class="photo-tools" id="photo-tools">
+        <div class="photo-actions" role="group" aria-label="Read printed text from a photo">
+          <button type="button" class="control photo-primary" id="take-photo">{{camera}} Take photo</button>
+          <button type="button" class="control" id="choose-photo">{{upload}} Choose image</button>
+          <input type="file" id="photo-source-camera" accept="image/*" capture="environment" hidden>
+          <input type="file" id="photo-source-file" accept="image/*" hidden>
+        </div>
+        <p class="simulation-note">Frame one page or menu at a time in good light. Photo reading happens in this browser.</p>
+        <p id="camera-message" class="photo-feedback" role="alert" data-state="error" hidden></p>
+      </div>
+      <div class="photo-session" id="photo-session" hidden>
+        <img class="photo-preview" id="photo-preview" alt="Photo selected for text recognition" hidden>
+        <p class="photo-feedback" id="photo-progress" role="status" aria-live="polite"></p>
+        <div class="photo-options">
+          <button type="button" class="control photo-clear" id="clear-photo">Clear photo</button>
+          <a class="photo-output-link" href="#readout-title" id="go-to-braille" hidden>Go to Braille output {{arrow-down}}</a>
+        </div>
+        <div class="photo-results" id="photo-results" hidden>
+          <div class="photo-layout">
+            <label for="photo-layout">Reading order</label>
+            <select id="photo-layout">
+              <option value="auto">Automatic</option>
+              <option value="single">Across rows</option>
+              <option value="columns">Left column, then right</option>
+            </select>
+          </div>
+          <details class="photo-transcript" id="photo-transcript">
+            <summary>Recognised text</summary>
+            <ol id="photo-lines"></ol>
+          </details>
+        </div>
+      </div>
+      <div class="preset-controls" id="preset-controls">
+      <div class="quick-samples" role="group" aria-label="Quick examples">
+        <button type="button" data-sample="book" aria-pressed="false">{{book-open}} Book</button>
+        <button type="button" data-sample="newspaper" aria-pressed="false">{{newspaper}} News</button>
+        <button type="button" data-sample="lesson" aria-pressed="false">{{graduation-cap}} Lessons</button>
+      </div>
+      <div class="camera" id="camera" data-mode="raw" aria-label="Simulated camera frame">
+        <div class="camera-label"><i></i><span id="camera-state">Sample frame</span></div>
+        <div class="reticle"></div>
+        <div id="sample-page" class="sample-page"></div>
+        <div class="scan-beam"></div>
+      </div>
+      <div class="sample-controls">
+        <label for="sample">Sample</label>
+        <span class="select-wrap">
+          <select id="sample">
+            <option value="article">Two-column article</option>
+            <option value="book">Book page</option>
+            <option value="newspaper">Newspaper</option>
+            <option value="sign">Tilted sign</option>
+            <option value="note">Printed note</option>
+            <option value="lesson">Learn Braille · a–z</option>
+          </select>{{chevron-down}}
+        </span>
+      </div>
+      <div class="lesson-controls" id="lesson-controls" hidden>
+        <label for="lesson-letter">Choose a letter</label>
+        <select id="lesson-letter" aria-label="Braille lesson letter"></select>
+        <p id="lesson-hint">Press Play to hear the letter and which dots to feel.</p>
+      </div>
+      <ol class="stages" id="stages">
+        <li data-stage="1"><span class="stage-icon">{{camera}}</span><span>Capture text</span><span class="step-state"></span></li>
+        <li data-stage="2"><span class="stage-icon">{{radio}}</span><span>Send directly to reader</span><span class="step-state"></span></li>
+        <li data-stage="3"><span class="stage-icon">{{align-left}}</span><span>Recognise and order text locally</span><span class="step-state"></span></li>
+        <li data-stage="4"><span class="stage-icon">{{grip}}</span><span>Translate to Braille and speech</span><span class="step-state"></span></li>
+      </ol>
+      <button type="button" class="run" id="run">{{play}} Run simulated scan</button>
+      <p class="simulation-note">Interactive concept using sample text. Camera recognition and wireless transfer are simulated.</p>
+      <p id="scan-live" class="sr" role="status"></p>
+      </div>
+    </section>
+  <section class="readout" aria-labelledby="readout-title">
+    <div class="readout-head">
+      <div><h2 id="readout-title" tabindex="-1">Braille output</h2><p>One row of 28 six-dot cells</p></div>
+      <div class="read-mode" id="photo-mode" role="group" aria-label="Navigate recognised text by" hidden>
+        <button type="button" class="control" data-photo-mode="line" aria-pressed="true">Line</button>
+        <button type="button" class="control" data-photo-mode="word" aria-pressed="false">Word</button>
+      </div>
+    </div>
+    <div class="braille-scroll" role="region" aria-label="Braille dot pattern, 28 cells" tabindex="0"><div id="braille" class="braille" aria-hidden="true"></div></div>
+    <div class="photo-parts" id="photo-parts" role="group" aria-label="Continue a long Braille line or word" hidden>
+      <button type="button" class="control" id="previous-cells">Previous cells</button>
+      <span id="braille-part" role="status"></span>
+      <button type="button" class="control" id="next-cells">Next cells</button>
+    </div>
+    <p class="braille-hint">{{move-horizontal}} Swipe to explore all 28 cells</p>
+    <div class="readout-top-controls">
+      <div class="audio-strip">
+        <div class="audio-copy"><strong>Read aloud</strong><span id="speech-status" role="status"></span></div>
+        <div class="navigation" role="group" aria-label="Read-aloud controls">
+          <button type="button" class="control" id="audio-back" aria-label="Back one spoken section">{{skip-back}} Back</button>
+          <button type="button" class="control play-audio" id="audio-toggle" aria-label="Play speech">
+            <span id="speech-play-icon">{{play}}</span><span id="speech-pause-icon" hidden>{{pause}}</span>
+            <span id="speech-button-label">Play</span>
+          </button>
+          <button type="button" class="control" id="audio-forward" aria-label="Forward one spoken section">Forward {{skip-forward}}</button>
+        </div>
+      </div>
+    </div>
+    <div class="readout-footer">
+      <div class="navigation front-navigation" role="group" aria-label="Front-edge Braille section navigation">
+        <button type="button" class="control" id="previous">{{arrow-left}} Previous</button>
+        <div class="section-summary" id="section-summary" aria-live="polite"><span id="transcript"></span><span id="page-count"></span></div>
+        <button type="button" class="control" id="next">Next {{arrow-right}}</button>
+      </div>
+    </div>
+  </section>
+    </div>
+  </div>
+  <details class="notes">
+    <summary>Prototype details {{plus}}</summary>
+    <div class="notes-body">
+      <p>The display uses two physical section keys and a piezoelectric cantilever per dot. In the cutaway, energizing the piezo bends the cantilever and pushes the pin through its guide. The animation uses a nominal 0.65 mm lift and magnifies the motion for visibility. The enclosure is 26 mm tall, or about 27.3 mm including the raised key caps.</p>
+      <p>The three read-aloud keys sit on top between the Braille row and the front edge. Press the centre key to play or pause. The outer audio keys jump between spoken sections. Previous and Next sit at the left and right ends of the front face for Braille navigation.</p>
+      <p>Both the clear-lens and sunglasses kits have a proposed selling price of S$2,499. The combined landed production target is S$1,250: S$90 for the glasses and S$1,160 for the reader. Supplier quotations and physical quality approval are pending.</p>
+      <p>The proposed device processes text in the board, without a phone, internet or an external Wi-Fi network. The glasses send images over a direct local wireless link. A Radxa ZERO 3W processor candidate, with 2 GB RAM and 16 GB storage, would run offline text recognition, Braille translation and speech. The exploded view shows this internal module, radio, battery, driver and speaker.</p>
+      <p>The USB-C charging port is on the back, opposite the front-edge arrows. The physical ON/OFF switch is on the left. Try the Rear / power view and click the orange slider, or use the Reader power button. Switching off stops the simulation and speech and clears the pins.</p>
+      <p>Reader battery target: 3.7 V, 5,000 mAh (18.5 Wh). At 85% usable capacity and an assumed 3–5 W average draw, calculated reader runtime is about 3.1–5.2 hours. This is an estimate awaiting physical testing; glasses battery life is separate.</p>
+      <p>Photo reading uses a pre-trained Tesseract English OCR model, position-based reading order and Liblouis uncontracted Unified English Braille. Automatic order can misread complex layouts. Try Across rows for menus with prices or Left column, then right for column layouts. Learn Braille and the preset scans remain available as guided examples. Speech uses your browser's available voices.</p>
+      <p>The model shows proposed geometry and motion. It does not measure electrical behaviour, pin force, refresh speed or OCR accuracy. Those properties, thermal performance and tactile usability need hardware validation.</p>
+      <p><a href="https://support.apple.com/en-us/111886">iPad mini footprint reference</a> <span>·</span> <a href="https://metec-ag.de/P16.pdf">Piezo cell geometry reference</a> <span>·</span> <a href="https://iceb.org/publications/ueb/">English Braille reference</a></p>
+    </div>
+  </details>
+</main>
+<div class="mobile-reader" id="mobile-reader" aria-label="Reading controls" hidden>
+  <div class="mobile-reader-status"><span id="mobile-page-count">Section 1 of 6</span><span id="mobile-speech-status" role="status">Ready</span></div>
+  <div class="mobile-reader-buttons" role="group" aria-label="Navigate and listen">
+    <button type="button" id="mobile-previous" class="control">{{arrow-left}} Previous</button>
+    <button type="button" id="mobile-play" class="control" aria-label="Play speech"><span id="mobile-play-icon">{{play}}</span><span id="mobile-pause-icon" hidden>{{pause}}</span><span id="mobile-play-label">Play</span></button>
+    <button type="button" id="mobile-next" class="control">Next {{arrow-right}}</button>
+  </div>
+</div>
+<dialog id="camera-dialog" aria-labelledby="camera-title" aria-describedby="camera-instructions">
+  <h2 id="camera-title">Photograph a page</h2>
+  <p id="camera-instructions" role="status"></p>
+  <video id="live-camera" muted playsinline aria-label="Camera preview"></video>
+  <div class="capture-actions">
+    <button type="button" class="control" id="cancel-camera">Cancel</button>
+    <button type="button" class="control photo-primary" id="capture-frame" disabled>{{camera}} Capture and read</button>
+  </div>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
