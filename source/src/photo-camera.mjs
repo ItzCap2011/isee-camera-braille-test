@@ -76,7 +76,7 @@ export function connectPhotoCamera({ button, input, onPhoto, onOpen }) {
         message.hidden = false;
         message.textContent = 'Capture failed. Try taking another photo.';
       }
-    }, 'image/jpeg', 0.95);
+    }, 'image/png');
   });
   cancel.addEventListener('click',close);
   dialog.addEventListener('cancel',event=>{

@@ -1,6 +1,7 @@
 import { createWorker, OEM, PSM } from 'tesseract.js';
 import { CELLS } from './demo.mjs';
 import { recognizedLines } from './photo-layout.mjs';
+import { preparePhoto, cleanPage } from './photo-image.mjs';
 
 const hosted = location.protocol !== 'file:';
 const runtime = new URL('./reading-engine/', document.baseURI).href;
@@ -66,23 +67,24 @@ async function prepareTranslator() {
   };
 }
 
-async function prepareImage(url) {
-  const image = new Image();
-  image.src = url;
-  try {
-    await image.decode();
-  } catch {
-    throw new Error('This photo could not be opened. Try a JPG or PNG.');
+// Rate an entire pass. Keep the winning text and coordinates together so a
+// second scan can never introduce duplicate lines or mismatched prices.
+function assess(data) {
+  const lines = recognizedLines(data);
+  const words = lines.flatMap(line => line.words ?? []);
+  const confidence = data.confidence ?? 0;
+  let evidence = 0, unclear = 0, legible = 0;
+  for (const word of words) {
+    const certainty = word.confidence ?? confidence;
+    if (certainty < 70) unclear++;
+    const letters = word.text.match(/[a-zA-Z0-9]/g)?.length ?? 0;
+    if (certainty >= 70) legible += letters;
+    evidence += (certainty - 46) * Math.min(12, letters || 1);
   }
-  const scale = Math.min(1, 2500 / Math.max(image.naturalWidth, image.naturalHeight));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const context = canvas.getContext('2d', { alpha: false });
-  context.fillStyle = 'white';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas;
+  return {
+    lines, unclear, confidence, legible,
+    score: lines.length ? evidence / Math.sqrt(1 + words.length) + confidence : -Infinity,
+  };
 }
 
 export async function readPhoto(url, signal, progress) {
@@ -97,8 +99,10 @@ export async function readPhoto(url, signal, progress) {
   const abort = () => rejectJob(signal.reason);
   signal.addEventListener('abort', abort, { once: true });
   const recognize = async () => {
-    const image = await prepareImage(url);
+    const image = await preparePhoto(url);
     signal.throwIfAborted();
+    const empty = {lines:[], unclear:0, confidence:0};
+    if (!image.hasInk || stopped) return empty;
     worker = await createWorker('eng', OEM.LSTM_ONLY, {
       ...recognitionPaths,
       logger: message => {
@@ -108,19 +112,59 @@ export async function readPhoto(url, signal, progress) {
     });
     if (stopped) {
       await worker.terminate();
-      return [];
+      return empty;
     }
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
-    const options = { rotateAuto: true };
-    const output = { blocks: true, text: true };
-    let result = await worker.recognize(image, options, output);
-    let lines = recognizedLines(result.data);
-    if (!lines.length) {
-      await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-      result = await worker.recognize(image, options, output);
-      lines = recognizedLines(result.data);
+    const pass = async (input, mode, autoTilt) => {
+      signal.throwIfAborted();
+      await worker.setParameters({ tessedit_pageseg_mode:mode });
+      signal.throwIfAborted();
+      const result = await worker.recognize(input, {rotateAuto:autoTilt}, {blocks:true,text:true});
+      signal.throwIfAborted();
+      return assess(result.data);
+    };
+    const enhanced = image.inverted || image.uneven;
+    const resize = Math.max(image.original.width,image.original.height)<1080;
+    let direction = image.sideways ? -90 : 0;
+    const adjust = enhanced || resize || image.sideways || image.tilt !== 0;
+    let selected = adjust ? cleanPage(image,direction,enhanced) : image.original;
+    let best = await pass(selected,PSM.AUTO,!image.tilt);
+    const retry = async (input, mode, autoTilt) => {
+      progress({status:'checking text'});
+      const reading = await pass(input,mode,autoTilt);
+      if (!reading.lines.length) return false;
+      // Keep the page pass on near ties. Splitting a page into scattered
+      // words can otherwise erase punctuation on already legible lines.
+      const margin = reading.legible > best.legible ? 0 : Math.abs(best.score) * 0.03;
+      if (!best.lines.length || reading.score > best.score + margin) {
+        best = reading;
+        return true;
+      }
+      return false;
+    };
+    // The projection tells us which axis the lines follow, but not which
+    // end is the top of the page. Check the opposite direction on weak reads.
+    if (best.confidence < 60 || (image.sideways && (best.confidence < 80 || best.unclear))) {
+      const opposite = image.sideways ? 90 : 180;
+      const turned = cleanPage(image,opposite,enhanced);
+      if (await retry(turned,PSM.AUTO,false)) {
+        selected = turned;
+        direction = opposite;
+      }
     }
-    return lines;
+    // Uneven lighting can hide an entire column even when the remaining
+    // words look clear. Sparse segmentation checks those gaps independently.
+    if (!best.lines.length || best.confidence < 85 || best.unclear || image.uneven) {
+      // A high-contrast sign may pick up false letters along a bright edge.
+      // Re-check the original tones before trusting a weak enhanced result.
+      if (enhanced && best.lines.length && best.confidence < 80) {
+        const originalTones = direction === 0 ? image.original : cleanPage(image,direction,false);
+        await retry(originalTones,PSM.AUTO,true);
+      } else {
+        const second = enhanced ? selected : cleanPage(image,direction,true);
+        await retry(second,PSM.SPARSE_TEXT,!image.tilt);
+      }
+    }
+    return best;
   };
   try {
     signal.throwIfAborted();

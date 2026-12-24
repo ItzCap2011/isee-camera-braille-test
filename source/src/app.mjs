@@ -281,7 +281,8 @@ function photoStatus(entry) {
     :entry.actualLayout==='single'?'Read across rows.':'Showing text in the recognition engine’s order.';
   const fallback=layoutSelect.value==='columns' && entry.actualLayout!=='columns'
     ? ' Two distinct columns could not be separated.' : '';
-  setPhotoProgress(count+(count===1?' line':' lines')+' recognised. '+result+fallback);
+  const warning=entry.needsReview?' Some text is unclear. Check the result or take a closer photo.':'';
+  setPhotoProgress(count+(count===1?' line':' lines')+' recognised. '+result+fallback+warning);
 }
 
 function showPhotoUnits(lineNumber=0) {
@@ -355,9 +356,15 @@ async function scanPhoto(file) {
     if(file.size>30*1024*1024) throw new Error('Choose an image smaller than 30 MB.');
     photoPreview.src=entry.url;
     const signal=entry.controller.signal;
-    const [detected,translator]=await Promise.all([
+    const [reading,translator]=await Promise.all([
       readPhoto(entry.url,signal,({status,progress})=>{
-        if(photo!==entry || signal.aborted || status!=='recognizing text') return;
+        if(photo!==entry || signal.aborted) return;
+        if(status==='checking text'){
+          entry.progressStep=100;
+          setPhotoProgress('Checking the photo again for missed text…');
+          return;
+        }
+        if(status!=='recognizing text') return;
         const step=Math.min(90,Math.floor(progress*10)*10);
         if(step<=entry.progressStep) return;
         entry.progressStep=step;
@@ -368,8 +375,9 @@ async function scanPhoto(file) {
       }),
     ]);
     if(photo!==entry || signal.aborted) return;
-    if(!detected.length) throw new Error('No printed text was found. Move closer, keep the page flat and try another photo.');
-    entry.detected=detected;
+    if(!reading.lines.length) throw new Error('No printed text was found. Move closer, keep the page flat and try another photo.');
+    entry.detected=reading.lines;
+    entry.needsReview=reading.unclear>0 || reading.confidence<80;
     entry.translator=translator;
     applyPhotoLayout();
   } catch(error) {

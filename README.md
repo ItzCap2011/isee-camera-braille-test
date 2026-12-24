@@ -13,7 +13,8 @@ also available.
    **Capture and read**. The camera turns off after capture or cancellation.
    Use **Choose image** to pick an existing photo on a phone or computer.
    Take a close, upright photo of one page, menu or sign in even lighting.
-3. Wait for the number of recognised lines. Expand **Recognised text** to review
+3. Wait for the number of recognised lines. The reader may scan the same photo
+   again if it finds uneven lighting or unclear text. Expand **Recognised text** to review
    the reading order. **Across rows** keeps labels and prices together when
    they share a row. **Left column, then right** is useful for multi-column
    print. The layout selector uses the text already recognised.
@@ -57,8 +58,14 @@ links continue to work. The editable website code is in `source/`.
 
 ## What the AI actually does
 
+- **Photo preparation.** The reader estimates the direction and tilt of printed
+  lines and straightens them. It enlarges small images, adjusts for uneven
+  lighting and can reverse light text on a dark background.
 - **Recognition.** Tesseract.js 7 runs a pre-trained English LSTM model in a
   browser worker and returns recognised text with its position on the page.
+  On difficult photos, the reader compares up to three passes using word
+  confidence and the amount of legible text. It keeps one complete result and
+  flags uncertain readings. A missed word can still escape detection.
 - **Reading order.** iSee uses those positions to group text on a shared
   baseline, identify a vertical gutter when present, and read columns in order.
   Readers can choose a layout when the automatic result is ambiguous.
@@ -96,11 +103,17 @@ after rebuilding:
 
 ```sh
 node src/check-photo.mjs ..
+node src/check-accuracy.mjs ..
 ```
 
 The test scans generated book, two-column and menu images through the real
 OCR engine. It also checks a virtual webcam, camera shutoff and denied camera
-permission. Try a physical phone camera in your demo lighting before recording.
+permission. The accuracy check generates 20 JPEGs with known English text.
+It tests rotation, small type, shadows, glare, dark backgrounds and other
+conditions. It compares the text with spaces between lines and counts edits,
+including case, numbers and punctuation. These synthetic examples help catch
+regressions. Results on real cameras depend on light, focus and page layout.
+Try a physical phone camera in your demo lighting before recording.
 
 ## Libraries and sources
 
