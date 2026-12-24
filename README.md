@@ -1,0 +1,115 @@
+# iSee Tactile Reader
+
+Use **Scan a photo** to try real printed text. The website recognises English
+print and displays it in an on-screen row of 28 six-dot Braille cells. The
+original preset scans, Braille lessons, read-aloud controls, and 3D model are
+also available.
+
+## Try the photo reader
+
+1. Open the site and select **Scan a photo**.
+2. On a phone, select **Take photo** to open the camera on supported browsers.
+   On a laptop with a webcam, allow camera access, frame the page and press
+   **Capture and read**. The camera turns off after capture or cancellation.
+   Use **Choose image** to pick an existing photo on a phone or computer.
+   Take a close, upright photo of one page, menu or sign in even lighting.
+3. Wait for the number of recognised lines. Expand **Recognised text** to review
+   the reading order. **Across rows** keeps labels and prices together when
+   they share a row. **Left column, then right** is useful for multi-column
+   print. The layout selector uses the text already recognised.
+4. Select **Go to Braille output** and choose **Line** or **Word**.
+   Use **Previous** and **Next** to move one line or word at a time. If a line
+   needs more than 28 cells, use **Next cells** to continue that line. Select
+   **Play** to hear the current text if your browser has a voice available.
+5. Select **Clear photo** to remove the source image and recognised text.
+
+Printed English works best. Blur, handwriting, decorative type, curved pages
+and complex layouts can reduce accuracy. The photo reader needs a modern
+browser. If your browser cannot decode a photo format, try JPG or PNG.
+
+## Try the ZIP on your Mac
+
+For a quick preview, open `index.html` in Chrome with an internet connection.
+Opening it as a local file loads the reading libraries from jsDelivr. Use the
+local server below for the bundled model and libraries, or publish on Pages.
+
+1. Unzip it and open Terminal in the extracted folder that contains
+   `index.html` and `reading-engine`.
+2. Run:
+
+   ```sh
+   python3 -m http.server 8000 --bind 127.0.0.1
+   ```
+
+3. Open <http://127.0.0.1:8000> on that Mac. Press Control+C in Terminal
+   when you finish.
+
+## Publish through GitHub Pages
+
+Place the extracted files at the publishing root of your repository. Keep the
+`reading-engine/` folder intact. In GitHub, open **Settings → Pages**
+and select **Deploy from a branch**, then choose your branch and its root
+folder. Open the Pages link on your phone and run one real photo before sharing.
+[GitHub Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+The ZIP includes the existing iSee model and animated demo files so those
+links continue to work. The editable website code is in `source/`.
+
+## What the AI actually does
+
+- **Recognition.** Tesseract.js 7 runs a pre-trained English LSTM model in a
+  browser worker and returns recognised text with its position on the page.
+- **Reading order.** iSee uses those positions to group text on a shared
+  baseline, identify a vertical gutter when present, and read columns in order.
+  Readers can choose a layout when the automatic result is ambiguous.
+- **Reading.** Liblouis translates the ordered text using its uncontracted
+  Unified English Braille table. iSee fits the translated cells into the
+  simulated row and handles line and word navigation.
+
+The hosted site serves the model and libraries with the rest of the website.
+It processes the photo on the device. The photo and recognised text are kept
+in the current tab until cleared, replaced, or reloaded. Read-aloud audio uses
+your browser’s speech service, which may use a network connection. The 3D
+display represents the planned hardware.
+
+For a ForgeHacks walkthrough, start with a real photo, show the ordered text,
+then switch from **Line** to **Word** in the Braille output. In the written
+submission, describe the real-photo model integration and how the ordered
+results reach the existing reader controls. Attribute the pre-trained model
+to Tesseract.
+
+## Rebuild
+
+With Node.js installed, run these commands from the extracted folder:
+
+```sh
+cd source
+npm ci --legacy-peer-deps
+node src/build.mjs ..
+```
+
+The build replaces `index.html` and refreshes `reading-engine/` in the website
+folder.
+
+On a Mac with Google Chrome installed, run the browser test from `source/`
+after rebuilding:
+
+```sh
+node src/check-photo.mjs ..
+```
+
+The test scans generated book, two-column and menu images through the real
+OCR engine. It also checks a virtual webcam, camera shutoff and denied camera
+permission. Try a physical phone camera in your demo lighting before recording.
+
+## Libraries and sources
+
+- [Tesseract.js 7.0.0 source](https://github.com/naptha/tesseract.js/tree/v7.0.0)
+- [Tesseract English language data, JavaScript package](https://www.npmjs.com/package/@tesseract.js-data/eng/v/1.0.0)
+- [Liblouis source and tables](https://github.com/liblouis/liblouis)
+- [native-liblouis web build and build instructions](https://github.com/hen1227/native-liblouis)
+- [International Council on English Braille](https://iceb.org/publications/ueb/)
+
+Runtime licence notices are in `reading-engine/`. The static libraries in that
+folder can be replaced independently of the site build. The original simulator
+licences are listed in `third-party-licenses.txt`.
