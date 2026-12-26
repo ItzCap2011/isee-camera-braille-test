@@ -22,6 +22,7 @@ export function createReadAloud({onChange, onEnd}) {
     if (!available || !text) return;
     cancel();
     const utterance = new Utterance(text);
+    utterance.rate = 0.5;
     const english = synth.getVoices().filter(voice => voice.localService && /^en\b/i.test(voice.lang));
     const voice = english.find(voice => voice.default) ?? english[0];
     if (voice) utterance.voice = voice;

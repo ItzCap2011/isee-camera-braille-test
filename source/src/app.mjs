@@ -1,7 +1,7 @@
 import {capture, align, pagesFor, encode, CELLS, pinIsUp, STROKE} from './demo.mjs';
 import {mountViewer} from './viewer.mjs';
 import {createReadAloud} from './speech.mjs';
-import {kits, formatPrice} from './kits.mjs';
+import {kits} from './kits.mjs';
 import {orderPhotoLines} from './photo-layout.mjs';
 import {loadPhotoTranslator, photoReadingUnits, readPhoto} from './photo-engine.mjs';
 import {connectPhotoCamera} from './photo-camera.mjs';
@@ -477,7 +477,7 @@ el('go-to-braille').addEventListener('click',event=>{
   el('readout-title').focus({preventScroll:true});
 });
 for (const [variant,kit] of Object.entries(kits)) {
-  kitSelect.add(new Option(kit.label+' · '+formatPrice(kit.price),variant));
+  kitSelect.add(new Option(kit.label,variant));
 }
 function showKit() {
   const kit=kits[kitSelect.value];
@@ -498,7 +498,7 @@ for(const button of viewButtons) button.addEventListener('click',()=>{
   selectedView=view;
   viewButtons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
   el('viewport').dataset.view=view;
-  el('model-context').lastChild.textContent={system:' PRODUCT ASSEMBLY',rear:' REAR USB-C · LEFT POWER',exploded:' OFFLINE PROCESSOR · INTERNALS',cutaway:' SINGLE DOT · MAGNIFIED'}[view];
+  el('model-context').lastChild.textContent={system:' PRODUCT ASSEMBLY',rear:' FRONT ARROWS · AUDIO KEYS',exploded:' OFFLINE PROCESSOR · INTERNALS',cutaway:' SINGLE DOT · MAGNIFIED'}[view];
   el('view-summary').hidden=view==='cutaway';
   el('piezo-controls').hidden=view!=='cutaway';
   viewer?.setMode(view);

@@ -20,10 +20,10 @@
 <main class="frame">
   <section class="intro" aria-labelledby="title">
     <div>
-      <div class="release-note"><span>v1.2</span> Live camera scanning</div>
+      <div class="release-note"><span>v1.3</span> Reader orientation and speech update</div>
       <h1 id="title">From print to Braille</h1>
       <p>Scan printed English with your camera, then read it in Braille or listen aloud.</p>
-      <div class="feature-tags"><span>Planned phone-free reader</span><span>Planned offline processing on the board</span><span>Both kits · S$2,499 target price</span></div>
+      <div class="feature-tags"><span>Planned phone-free reader</span><span>Planned offline processing on the board</span><span>Clear or tinted camera glasses</span></div>
       <div class="intro-actions">
         <button type="button" class="control photo-primary" data-open-live aria-haspopup="dialog">{{video}} Live scan</button>
         <a class="control" id="open-photo" href="#photo-tools">{{camera}} Scan a photo</a>
@@ -43,7 +43,7 @@
         <h2 id="viewer-title">{{box}} 3D model</h2>
         <div class="segmented" role="group" aria-label="Model view">
           <button type="button" data-view="system" aria-pressed="true">Assembled</button>
-          <button type="button" data-view="rear" aria-pressed="false">Rear / power</button>
+          <button type="button" data-view="rear" aria-pressed="false">User side</button>
           <button type="button" data-view="exploded" aria-pressed="false">Exploded</button>
           <button type="button" data-view="cutaway" aria-pressed="false">Piezo cutaway</button>
         </div>
@@ -202,9 +202,8 @@
     <div class="notes-body">
       <p>The display uses two physical section keys and a piezoelectric cantilever per dot. In the cutaway, energizing the piezo bends the cantilever and pushes the pin through its guide. The animation uses a nominal 0.65 mm lift and magnifies the motion for visibility. The enclosure is 26 mm tall, or about 27.3 mm including the raised key caps.</p>
       <p>The three read-aloud keys sit on top between the Braille row and the front edge. Press the centre key to play or pause. The outer audio keys jump between spoken sections. Previous and Next sit at the left and right ends of the front face for Braille navigation.</p>
-      <p>Both the clear-lens and sunglasses kits have a proposed selling price of S$2,499. The combined landed production target is S$1,250: S$90 for the glasses and S$1,160 for the reader. Supplier quotations and physical quality approval are pending.</p>
       <p>The proposed device processes text in the board, without a phone, internet or an external Wi-Fi network. The glasses send images over a direct local wireless link. A Radxa ZERO 3W processor candidate, with 2 GB RAM and 16 GB storage, would run offline text recognition, Braille translation and speech. The exploded view shows this internal module, radio, battery, driver and speaker.</p>
-      <p>The USB-C charging port is on the back, opposite the front-edge arrows. The physical ON/OFF switch is on the left. Try the Rear / power view and click the orange slider, or use the Reader power button. Switching off stops the simulation and speech and clears the pins.</p>
+      <p>The USB-C charging port is on the back, opposite the front-edge arrows. The physical ON/OFF switch is on the left. The User side view shows the arrows nearest the reader. Use the Reader power button to switch off the simulation, speech and pins.</p>
       <p>Reader battery target: 3.7 V, 5,000 mAh (18.5 Wh). At 85% usable capacity and an assumed 3–5 W average draw, calculated reader runtime is about 3.1–5.2 hours. This is an estimate awaiting physical testing; glasses battery life is separate.</p>
       <p>Photo reading uses a pre-trained Tesseract English OCR model, position-based reading order and Liblouis uncontracted Unified English Braille. Automatic order can misread complex layouts. Try Across rows for menus with prices or Left column, then right for column layouts. Learn Braille and the preset scans remain available as guided examples. Speech uses your browser's available voices.</p>
       <p>The model shows proposed geometry and motion. It does not measure electrical behaviour, pin force, refresh speed or OCR accuracy. Those properties, thermal performance and tactile usability need hardware validation.</p>

@@ -163,7 +163,7 @@ export function buildProduct(masks, variant='standard') {
   root.name='Tactile Reader • mm';
   root.userData={footprint_mm:[195.4,134.8], enclosure_height_mm:26, cell_count:CELLS, dot_pitch_mm:DOT_PITCH, cell_pitch_mm:PITCH, nominal_pin_travel_mm:STROKE, glasses_variant:variant,
     processor_candidate:'Radxa ZERO 3W, RK3566, 2 GB RAM, 16 GB eMMC', battery_target_wh:18.5,
-    charging_port:'rear USB-C', power_switch:'left side', core_processing:'offline in reader', landed_cost_target_sgd:1250};
+    charging_port:'rear USB-C', power_switch:'left side', core_processing:'offline in reader'};
   const chassis=part(root,'Braille reader');
   const base=part(chassis,'Lower shell and feet');
   const floor=roundedRect(new T.Shape(),195.4,134.8,8.5);

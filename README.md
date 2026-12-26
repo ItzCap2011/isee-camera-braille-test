@@ -5,6 +5,12 @@ print and displays it in an on-screen row of 28 six-dot Braille cells. The
 original preset scans, Braille lessons, read-aloud controls, and 3D model are
 also available.
 
+## v1.3 · Reader orientation and speech
+
+The **User side** 3D view shows the section arrows closest to the reader.
+Read-aloud playback runs at half the browser's default speech rate. The
+glasses selector and website no longer show product pricing.
+
 ## v1.2 · Live camera scanning
 
 1. On the HTTPS website select **Live scan** and allow camera access. On a

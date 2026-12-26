@@ -6,13 +6,13 @@ import {CELLS, STROKE, pinIsUp, ROW_Z} from './demo.mjs';
 
 const poses = {
   system: { eye:[218,230,330], point:[-3,25,-38], height:199 },
-  rear: { eye:[-220,160,-310], point:[0,15,0], height:165 },
+  rear: { eye:[220,160,310], point:[0,15,0], height:165 },
   exploded: { eye:[229,255,340], point:[0,29,1], height:225 },
   cutaway: { eye:[81,58,138], point:[-1,4,0], height:76 },
 };
 const names = {
   system:['Glasses camera','Braille row','Front-edge arrows','Read-aloud keys'],
-  rear:['Rear USB-C charging','Left ON/OFF switch'],
+  rear:['Previous section arrow','Next section arrow','Read-aloud keys'],
   exploded:['Top case','28-cell piezo cassette','Offline AI + radio','Battery + charging'],
   cutaway:['Fixed clamp','Piezo cantilever','Moving pin'],
 };
@@ -189,7 +189,9 @@ export function mountViewer(container, masks, onKey) {
     const anchors= mode === 'cutaway'
       ? [[-42,4,7],[2,lift*1.6,10],[34,27+lift*6.5,0]]
       : mode==='rear'
-        ? [[47,9.7+model.base.position.y,-68],model.powerSwitch.getWorldPosition(v).toArray()]
+        ? [model.buttons[0].localToWorld(v.set(0,1.58,0)).toArray(),
+          model.buttons[1].localToWorld(v.set(0,1.58,0)).toArray(),
+          model.audioButtons[1].localToWorld(v.set(0,27.3,0)).toArray()]
       : mode==='exploded'
         ? [[-44,26+model.lid.position.y,-24],[81,21+model.cassette.position.y,35],[-45,17+model.pcb.position.y,-45],[-40,17+model.pcb.position.y,37]]
         : [model.glasses.camera.toArray(), [12,26,ROW_Z],
