@@ -8,6 +8,8 @@
 <title>iSee - Tactile Reader</title>
 <meta name="description" content="Use iSee to read printed English from a photo, navigate its Braille output, and explore the 3D tactile reader prototype.">
 <style>/*STYLE*/</style>
+<link rel="stylesheet" href="./reader-tour/player.css">
+<script defer src="./reader-tour/player.js"></script>
 </head>
 <body data-mobile-panel="explore">
 <a class="skip-link" href="#simulator">Skip to simulator</a>
@@ -27,6 +29,7 @@
       <div class="intro-actions">
         <button type="button" class="control photo-primary" data-open-live aria-haspopup="dialog">{{video}} Live scan</button>
         <a class="control" id="open-photo" href="#photo-tools">{{camera}} Scan a photo</a>
+        <button type="button" id="tour-replay" class="film-link" aria-controls="tour" aria-haspopup="dialog" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z"/></svg> Watch how iSee works <span aria-hidden="true">· 1:38</span></button>
         <a class="film-link" href="./book-demo.html">{{clapperboard}} Watch the animated book demo <span aria-hidden="true">↗</span></a>
       </div>
     </div>
