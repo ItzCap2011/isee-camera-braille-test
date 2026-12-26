@@ -1,7 +1,7 @@
 import { createWorker, OEM, PSM } from 'tesseract.js';
 import { CELLS } from './demo.mjs';
 import { recognizedLines } from './photo-layout.mjs';
-import { preparePhoto, cleanPage } from './photo-image.mjs';
+import { preparePhoto, cleanPage, screenText } from './photo-image.mjs';
 
 const hosted = location.protocol !== 'file:';
 const runtime = new URL('./reading-engine/', document.baseURI).href;
@@ -179,8 +179,8 @@ export function createPhotoReader(signal, progress = () => {}) {
     }
     // A screen can have small, widely separated labels and light text on dark
     // panels. Preserve antialiasing on the retry instead of levelling each edge.
-    if (!best.lines.length || best.unclear || best.confidence < 80) {
-      const screen = cleanPage(image,direction,false,2400);
+    if (!best.lines.length || best.unclear || best.confidence < 88) {
+      const screen = screenText(image,direction);
       await retry(screen,PSM.SPARSE_TEXT,false);
     }
     return best;

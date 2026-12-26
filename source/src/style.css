@@ -336,6 +336,9 @@ body:has(#live-dialog[open]){overflow:hidden}
 .live-frame{background:#17261f;display:grid;place-items:center;color:#f7f6ef}
 #live-feed{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
 .live-frame .reticle{inset:15px;z-index:1}
+.live-label .focus-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;min-height:36px;cursor:pointer}
+#live-focus{accent-color:#234237;width:18px;height:18px;margin:0}
+#live-guide.focused{inset:50% auto auto 50%;transform:translate(-50%,-50%);opacity:1;border:2px solid #ffad6c;box-shadow:0 0 0 1200px #071b16a6}
 #live-placeholder{position:relative;font-size:14px;font-weight:650}
 .live-paper{background:#fffef9;border:1px solid var(--border)}
 #live-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:15px;line-height:1.6;padding:0 12%;pointer-events:none}

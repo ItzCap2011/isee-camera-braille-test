@@ -1,12 +1,12 @@
 import { createPhotoReader } from './photo-engine.mjs';
-import { newLines, orderPhotoLines } from './photo-layout.mjs';
+import { matchingLines, newLines, orderPhotoLines } from './photo-layout.mjs';
 
 // Skip repeated frames when a reader holds the camera still. Use a small
 // sample of the green channel so this costs much less than another scan.
-function changed(session,video) {
+function changed(session,video,area) {
   const {thumbnail} = session;
   const ctx = thumbnail.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(video,0,0,thumbnail.width,thumbnail.height);
+  ctx.drawImage(video,...area,0,0,thumbnail.width,thumbnail.height);
   const pixels = ctx.getImageData(0,0,thumbnail.width,thumbnail.height).data;
   const previous = session.previous;
   if (previous && !session.pending && performance.now()-session.lastRead < session.retryAfter) {
@@ -19,14 +19,60 @@ function changed(session,video) {
   return true;
 }
 
+// Compare the fine edges of two nearby frames while autofocus settles.
+// A small preview keeps full resolution readback out of the capture loop.
+function edgeScore(preview,video,area) {
+  const ctx=preview.getContext('2d',{willReadFrequently:true});
+  const {width,height}=preview;
+  ctx.drawImage(video,...area,0,0,width,height);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  let score=0;
+  for (let y=1;y<height-1;y++) {
+    for (let x=1;x<width-1;x++) {
+      const i=4*(y*width+x)+1;
+      const edge=4*pixels[i]-pixels[i-4]-pixels[i+4]-pixels[i-4*width]-pixels[i+4*width];
+      if (Math.abs(edge)>24) score+=Math.min(240,Math.abs(edge));
+    }
+  }
+  return score;
+}
+
 export function connectLiveScan({onOpen, onRead}) {
   const el = id => document.getElementById('live-'+id);
   const dialog = el('dialog'), video = el('feed'), toggle = el('toggle');
   const log = el('lines'), scroll = el('scroll'), status = el('status');
   const clear = el('clear'), copy = el('copy'), read = el('read');
   const buttons = document.querySelectorAll('[data-open-live]');
+  const focus = el('focus'), guide = el('guide');
   const lines = [];
   let active, revision = 0;
+
+  function scanArea() {
+    const w=video.videoWidth, h=video.videoHeight;
+    if (!focus.checked || !w || !h) return [0,0,w,h];
+    const width=Math.round(w*0.76), height=Math.round(h*0.44);
+    return [Math.floor((w-width)/2),Math.floor((h-height)/2),width,height];
+  }
+
+  function fitGuide() {
+    const enabled = focus.checked && !!video.srcObject && video.videoWidth > 0;
+    guide.classList.toggle('focused',enabled);
+    if (!enabled) return;
+    const [, , width,height]=scanArea();
+    const scale=Math.min(video.clientWidth/video.videoWidth,video.clientHeight/video.videoHeight);
+    guide.style.width=width*scale+'px';
+    guide.style.height=height*scale+'px';
+  }
+  new ResizeObserver(fitGuide).observe(video);
+  video.addEventListener('resize',fitGuide);
+  focus.addEventListener('change',()=>{
+    revision++;
+    fitGuide();
+    if (active) {
+      active.previous = active.pending = null;
+      report(focus.checked ? 'Place the text inside the orange box and hold still.' : 'Scanning the full frame.');
+    }
+  });
 
   function report(message, error=false) {
     status.dataset.error = String(error);
@@ -63,6 +109,7 @@ export function connectLiveScan({onOpen, onRead}) {
     previous?.controller.abort();
     video.srcObject?.getTracks().forEach(track => track.stop());
     video.srcObject = null;
+    fitGuide();
     controls('Off');
     report(message,error);
   }
@@ -75,19 +122,33 @@ export function connectLiveScan({onOpen, onRead}) {
     if (active !== session) return;
     const current = revision;
     try {
-      if (video.readyState >= 2 && video.videoWidth && video.videoHeight && changed(session,video)) {
+      const area = scanArea();
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight && changed(session,video,area)) {
         const canvas = session.canvas;
-        const scale = Math.min(1,2220 / Math.max(video.videoWidth,video.videoHeight));
-        const w = Math.round(video.videoWidth*scale), h = Math.round(video.videoHeight*scale);
+        const scale = Math.min(1,2220 / Math.max(area[2],area[3]));
+        const w = Math.round(area[2]*scale), h = Math.round(area[3]*scale);
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
         }
-        canvas.getContext('2d',{willReadFrequently:true}).drawImage(video,0,0,w,h);
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(video,...area,0,0,w,h);
+        const initial=edgeScore(session.preview,video,area);
+        await new Promise(resolve=>setTimeout(resolve,120));
+        if (active !== session) return;
+        const latestArea = scanArea();
+        if (current !== revision || video.readyState < 2 ||
+            area.some((n,i)=>n!==latestArea[i])) {
+          session.previous = session.pending = null;
+          session.timer=setTimeout(()=>scan(session),120);
+          return;
+        }
+        if (edgeScore(session.preview,video,area)>initial) ctx.drawImage(video,...area,0,0,w,h);
         const result = await session.reader.read(canvas);
         if (active !== session) return;
         if (current === revision) {
-          const ordered = orderPhotoLines(result.lines).lines.map(line=>line.text);
+          const readable = result.lines.filter(line=>line.words.every(word=>word.confidence >= 65));
+          const ordered = orderPhotoLines(readable).lines.map(line=>line.text);
           const previous = session.pending;
           session.pending = null;
           session.lastRead = performance.now();
@@ -95,16 +156,15 @@ export function connectLiveScan({onOpen, onRead}) {
           if (!ordered.length || result.confidence < 75) {
             report('Move closer and hold still. For a screen, reduce glare and enlarge the text.');
           } else {
-            // Confirm the ordered passage together so a changing first line
-            // cannot be appended after the end of its paragraph.
-            if (!previous || previous.length !== ordered.length ||
-                ordered.some((line,index)=>line !== previous[index])) {
+            // A clock or flickering toolbar should not block the stable lines.
+            const confirmed = matchingLines(previous ?? [],ordered);
+            if (confirmed.length) append(confirmed);
+            if (confirmed.length < ordered.length) {
               session.pending = ordered;
               report('Hold still while the camera checks the text again.');
             } else {
-              append(ordered);
               session.retryAfter = 5000;
-              report(result.unclear ? 'Some text was unclear. Move closer to rescan.'
+              report(result.unclear || readable.length < result.lines.length ? 'Some text was unclear. Move closer to rescan.'
                 : 'Move down the page or screen, keeping a line in view.');
             }
           }
@@ -125,6 +185,9 @@ export function connectLiveScan({onOpen, onRead}) {
       return;
     }
     const session = {controller:new AbortController(), canvas:document.createElement('canvas')};
+    session.preview = document.createElement('canvas');
+    session.preview.width = 640;
+    session.preview.height = 400;
     session.thumbnail = document.createElement('canvas');
     session.thumbnail.width = 128;
     session.thumbnail.height = 96;
@@ -151,6 +214,7 @@ export function connectLiveScan({onOpen, onRead}) {
       });
       await video.play();
       if (active !== session) return;
+      fitGuide();
       controls('Scanning');
       report('Looking for English text on paper or a screen…');
       session.reader = createPhotoReader(session.controller.signal);

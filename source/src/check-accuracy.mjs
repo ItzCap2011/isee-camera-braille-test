@@ -28,6 +28,14 @@ const menu=['Garden Kitchen','Vegetable curry $8.50','Chicken noodles $6.20','Ho
 const paragraph=['Beyond the river','The little boat crossed the river.','A wooden bridge appeared in the mist.','We reached the village just before noon.'];
 const sign=['Library Entrance','Open daily from 9 am to 6 pm'];
 const fixtures=[
+  ['diagram',[],{diagram:true}],
+  ['diagram with text',['Open the window'],{diagram:true}],
+  ['monitor fine',['Transit information','Please check the time','Your train is here'],{screen:true,tiny:true,width:1830,height:940,blur:0.55,noise:4}],
+  ['monitor inverted',['Train station','Use the front door','Next stop'],{screen:true,tiny:true,width:1920,height:1080,inverted:true,blur:0.45,noise:5}],
+  ['icons only',[],{icons:true}],
+  ['icons next to print',['River walk','Follow the blue path'],{icons:true}],
+  ['thin screen',['Account details','Your next appointment','Monday at 9 am'],{screen:true,small:true,width:1570,height:800,blur:0.55,noise:7,ink:83,paper:207}],
+  ['thin dark screen',['Train timetable','Next train arrives','In five minutes'],{screen:true,small:true,width:1536,height:864,inverted:true,blur:0.65,noise:6}],
   ['drawing only',[],{drawing:true}],
   ['drawing with caption',['Library hours'],{drawing:true}],
   ['screen light',['Message centre','Your order is ready','Pick up at gate 12'],{screen:true}],
@@ -85,7 +93,7 @@ async function fixture(page,lines,options) {
     ctx.fillStyle=shade(inverted?paper:ink);
     if(blur)ctx.filter='blur('+blur+'px)';
     lines.forEach((text,i)=>{
-      ctx.font=options.screen?(options.small?'13px Arial':'15px Arial'):lines.length===1?'53px '+font:i?'43px '+font:'bold 65px Georgia';
+      ctx.font=options.screen?(options.tiny?'10px Arial':options.small?'13px Arial':'15px Arial'):lines.length===1?'53px '+font:i?'43px '+font:'bold 65px Georgia';
       const y=options.screen?120+i*32:lines.length===1?122:160+i*98;
       if(prices && i){
         const j=text.indexOf('$');
@@ -104,6 +112,38 @@ async function fixture(page,lines,options) {
       ctx.fillRect(490,310,18,22);
       ctx.font='60px Arial';
       ctx.fillText('☆ ◇ ♡ △ → ≈',615,380);
+    }
+    if(options.diagram){
+      ctx.lineWidth=7;
+      ctx.strokeStyle='#1d2f2c';
+      for(let i=0;i<4;i++){
+        ctx.beginPath();
+        ctx.arc(160+i*178,320,48,0,2*Math.PI);
+        ctx.stroke();
+      }
+      ctx.strokeRect(140,420,190,100);
+      ctx.strokeRect(390,420,190,100);
+      ctx.beginPath();
+      ctx.moveTo(330,470);
+      ctx.lineTo(390,470);
+      ctx.stroke();
+    }
+    if(options.icons){
+      ctx.strokeStyle='#172024';
+      ctx.lineWidth=5;
+      for(let j=0;j<6;j++){
+        const x=125+j*160;
+        ctx.beginPath();
+        ctx.arc(x,420,43,0,Math.PI*2);
+        ctx.moveTo(x-30,420);
+        ctx.lineTo(x,400);
+        ctx.lineTo(x+30,420);
+        ctx.lineTo(x,440);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.font='44px Arial';
+      ctx.fillText('⚑ ✿ ⌂ ◁ ☺ ⊗ ♫ ◇ ⏵',110,545);
     }
     const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
     let random=17;

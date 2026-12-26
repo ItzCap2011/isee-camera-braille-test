@@ -20,7 +20,7 @@
 <main class="frame">
   <section class="intro" aria-labelledby="title">
     <div>
-      <div class="release-note"><span>v1.4</span> Photo and live text recognition</div>
+      <div class="release-note"><span>v1.5</span> Screen reading and drawing filters</div>
       <h1 id="title">From print to Braille</h1>
       <p>Scan English text on paper or a screen, then read it in Braille or listen aloud.</p>
       <div class="feature-tags"><span>Planned phone-free reader</span><span>Planned offline processing on the board</span><span>Clear or tinted camera glasses</span></div>
@@ -235,10 +235,14 @@
   </div>
   <div class="live-columns">
     <section aria-labelledby="feed-title">
-      <div class="live-label"><h3 id="feed-title">Camera</h3><span id="live-state">Off</span></div>
+      <div class="live-label">
+        <h3 id="feed-title">Camera</h3>
+        <label class="focus-label"><input type="checkbox" id="live-focus"> Focus on centre</label>
+        <span id="live-state">Off</span>
+      </div>
       <div class="live-frame">
         <video id="live-feed" muted playsinline aria-label="Live camera feed"></video>
-        <div class="reticle" aria-hidden="true"></div>
+        <div class="reticle" id="live-guide" aria-hidden="true"></div>
         <span id="live-placeholder">Camera off</span>
       </div>
       <div class="live-controls">
@@ -249,7 +253,7 @@
     <section aria-labelledby="log-title">
       <div class="live-label"><h3 id="log-title">Scanned text</h3><span id="live-count">0 lines</span></div>
       <div class="live-paper">
-        <p id="live-empty">Hold the camera steady over a page or screen. Lines appear after two matching scans.</p>
+        <p id="live-empty">Hold still for two scans. On a busy screen, turn on Focus on centre to read only the text inside the orange box.</p>
         <div role="log" aria-labelledby="log-title" aria-relevant="additions" tabindex="0" id="live-scroll">
           <ol id="live-lines"></ol>
         </div>

@@ -12,12 +12,15 @@ function plausibleWord(word, isolated) {
   const letters = token.match(/[a-z0-9]/gi)?.length ?? 0;
   const confidence = word.confidence ?? 0;
   if (!letters || letters * 2 < token.length) return false;
+  // Repeating circular marks, boxes and dividers can be mistaken for a word.
+  if (/^([oilxv])\1{2,}$/i.test(token) || /([=+_\[\]#@])\1/.test(token)) return false;
+  if (isolated && letters === 1 && /^[OolLxXvV]$/.test(token)) return false;
   if (/[^\p{Script=Latin}0-9\s.,!?'"’“”‘():;@%$£€&#+/–—_=\[\]-]/u.test(token)) return false;
   if (letters === 1 && !/\d/.test(token) && !/^[AaI][.,?!]?$/.test(token)) {
     return !isolated && confidence >= 80;
   }
   if (isolated) return confidence >= (letters <= 2 ? 86 : 74);
-  return confidence >= (letters <= 2 ? 60 : 48);
+  return confidence >= (letters <= 2 ? 70 : 60);
 }
 
 export function recognizedLines(data) {
@@ -27,7 +30,19 @@ export function recognizedLines(data) {
     for (const paragraph of block.paragraphs) {
       for (const item of paragraph.lines) {
         const candidates = item.words.filter(word => validBox(word.bbox) && word.text.trim());
-        const words = candidates.filter(word => plausibleWord(word,false));
+        const words = candidates.filter((word,index) => {
+          if (!plausibleWord(word,false)) return false;
+          // Don't let a caption lend credibility to a distant icon or border.
+          if (plausibleWord(word,true)) return true;
+          const height = word.bbox.y1-word.bbox.y0;
+          return [candidates[index-1],candidates[index+1]].some(neighbour=>{
+            if (!neighbour || !plausibleWord(neighbour,true)) return false;
+            const box = neighbour.bbox;
+            const gap = Math.max(box.x0-word.bbox.x1,word.bbox.x0-box.x1);
+            const ratio = height/(box.y1-box.y0);
+            return ratio >= 0.4 && ratio <= 2.5 && gap <= 2*Math.max(height,box.y1-box.y0);
+          });
+        });
         const reliable = words.some(word => plausibleWord(word,true));
         if (!reliable) {
           omitted += candidates.length;
@@ -150,6 +165,24 @@ export function orderPhotoLines(items, layout = 'auto') {
 }
 
 const key = line => line.toLowerCase().replace(/\s+/g,' ').trim();
+
+// Consume each match once. Keep punctuation, casing and numbers exact.
+export function matchingLines(previous, current) {
+  const positions = new Map();
+  previous.forEach((text,i)=>{
+    if (!positions.has(text)) positions.set(text,[]);
+    positions.get(text).push(i);
+  });
+  let last = -1;
+  return current.filter(text=>{
+    const candidates = positions.get(text);
+    if (!candidates) return false;
+    while (candidates.length && candidates[0] <= last) candidates.shift();
+    if (!candidates.length) return false;
+    last = candidates.shift();
+    return true;
+  });
+}
 
 // A camera often sees the bottom of the previous frame at the top of
 // the next. Only compare recent lines, so repeats later in a book survive.

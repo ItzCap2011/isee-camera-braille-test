@@ -86,6 +86,7 @@ function analyse(canvas) {
   const inverted = middle < 120 && percentile(0.999) - middle > middle - percentile(0.001);
   const spread = percentile(0.93)-percentile(0.07);
   const positions = [];
+  let left=width, right=0, top=height, bottom=0;
   const radius = Math.min(6, Math.max(1, Math.floor(Math.min(width,height) / 27)));
   const stride = width * radius;
   const threshold = Math.max(5, (percentile(0.99)-percentile(0.01)) * 0.07);
@@ -93,10 +94,17 @@ function analyse(canvas) {
     for (let x = radius; x < width-radius; x++) {
       const i = y * width + x;
       const local = (values[i-radius]+values[i+radius]+values[i-stride]+values[i+stride])/4;
-      if ((inverted ? -1 : 1) * (local-values[i]) > threshold) positions.push(x,y);
+      if ((inverted ? -1 : 1) * (local-values[i]) > threshold) {
+        positions.push(x,y);
+        left=Math.min(left,x);
+        right=Math.max(right,x);
+        top=Math.min(top,y);
+        bottom=Math.max(bottom,y);
+      }
     }
   }
-  return { ...findOrientation(positions, width, height), inverted, uneven:spread>32, hasInk:positions.length>0 };
+  const inkBounds = {left:left/scale, top:top/scale, right:(right+1)/scale, bottom:(bottom+1)/scale};
+  return { ...findOrientation(positions, width, height), inverted, uneven:spread>32, hasInk:positions.length>0, inkBounds };
 }
 
 // Local contrast rejects a slow change of lighting across a sheet. Integral
@@ -149,6 +157,19 @@ export async function preparePhoto(url) {
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(source,0,0,original.width,original.height);
   return { original, ...analyse(original) };
+}
+
+// Expand a small text region independently of the empty space around it.
+// This keeps tiny labels legible without allocating a giant full-screen bitmap.
+export function screenText(photo, direction) {
+  const {original, inkBounds:b} = photo;
+  const x=Math.max(0,Math.floor(b.left)-18), y=Math.max(0,Math.floor(b.top)-18);
+  const w=Math.min(original.width,Math.ceil(b.right)+18)-x;
+  const h=Math.min(original.height,Math.ceil(b.bottom)+18)-y;
+  if (w*h >= original.width*original.height*0.65) return cleanPage(photo,direction,false,2600);
+  const crop=surface(w,h);
+  crop.getContext('2d').drawImage(original,x,y,w,h,0,0,w,h);
+  return cleanPage({...photo,original:crop},direction,false,2600);
 }
 
 export function cleanPage(photo, direction=0, enhance=true, targetEdge=1550) {
