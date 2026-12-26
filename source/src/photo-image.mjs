@@ -82,7 +82,8 @@ function analyse(canvas) {
     return 255;
   };
   const middle = percentile(0.5);
-  const inverted = middle < 120 && percentile(0.99) - middle > middle - percentile(0.01);
+  // Small, bright labels can occupy less than 1% of a dark display.
+  const inverted = middle < 120 && percentile(0.999) - middle > middle - percentile(0.001);
   const spread = percentile(0.93)-percentile(0.07);
   const positions = [];
   const radius = Math.min(6, Math.max(1, Math.floor(Math.min(width,height) / 27)));
@@ -150,14 +151,14 @@ export async function preparePhoto(url) {
   return { original, ...analyse(original) };
 }
 
-export function cleanPage(photo, direction=0, enhance=true) {
+export function cleanPage(photo, direction=0, enhance=true, targetEdge=1550) {
   const {original,tilt,inverted}=photo;
   const {width,height}=original;
   const angle=(direction-tilt)*radians;
   const cosine=Math.abs(Math.cos(angle)), sine=Math.abs(Math.sin(angle));
   const w=Math.round(width*cosine+height*sine), h=Math.round(height*cosine+width*sine);
   const zoom=Math.min(MAX_EDGE/Math.max(w,h), Math.sqrt(MAX_PIXELS/(w*h)),
-    Math.max(1, Math.min(3, 1550/Math.max(width,height))));
+    Math.max(1, Math.min(3, targetEdge/Math.max(width,height))));
   const canvas=surface(w*zoom,h*zoom);
   const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   ctx.fillStyle=inverted?'black':'white';
@@ -165,6 +166,7 @@ export function cleanPage(photo, direction=0, enhance=true) {
   ctx.translate(canvas.width/2,canvas.height/2);
   ctx.rotate(angle);
   ctx.imageSmoothingQuality='high';
+  if (!enhance && inverted) ctx.filter='invert(100%)';
   ctx.drawImage(original,-width*zoom/2,-height*zoom/2,width*zoom,height*zoom);
   if (enhance) levelLighting(ctx,canvas.width,canvas.height,inverted);
   return canvas;

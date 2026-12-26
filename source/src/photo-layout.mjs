@@ -7,15 +7,44 @@ function line(text, box) {
   return { text, box, center: (box.y0 + box.y1) / 2, height: box.y1 - box.y0 };
 }
 
+function plausibleWord(word, isolated) {
+  const token = word.text.trim();
+  const letters = token.match(/[a-z0-9]/gi)?.length ?? 0;
+  const confidence = word.confidence ?? 0;
+  if (!letters || letters * 2 < token.length) return false;
+  if (/[^\p{Script=Latin}0-9\s.,!?'"’“”‘():;@%$£€&#+/–—_=\[\]-]/u.test(token)) return false;
+  if (letters === 1 && !/\d/.test(token) && !/^[AaI][.,?!]?$/.test(token)) {
+    return !isolated && confidence >= 80;
+  }
+  if (isolated) return confidence >= (letters <= 2 ? 86 : 74);
+  return confidence >= (letters <= 2 ? 60 : 48);
+}
+
 export function recognizedLines(data) {
-  const geometry = (data.blocks ?? []).flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines))
-    .filter(item => validBox(item.bbox) && item.text.trim())
-    .map(item => ({
-      ...line(item.text.replace(/\s+/g, ' ').trim(), item.bbox),
-      words: item.words.filter(word => validBox(word.bbox) && word.text.trim()),
-    }));
-  if (geometry.length) return geometry;
-  return data.text.split(/\r?\n/).map(text => text.trim()).filter(Boolean).map(text => ({ text }));
+  const lines = [];
+  let omitted = 0;
+  for (const block of data.blocks ?? []) {
+    for (const paragraph of block.paragraphs) {
+      for (const item of paragraph.lines) {
+        const candidates = item.words.filter(word => validBox(word.bbox) && word.text.trim());
+        const words = candidates.filter(word => plausibleWord(word,false));
+        const reliable = words.some(word => plausibleWord(word,true));
+        if (!reliable) {
+          omitted += candidates.length;
+          continue;
+        }
+        omitted += candidates.length - words.length;
+        // Recompute the bounds so a removed illustration cannot span two columns.
+        const box = {
+          x0:Math.min(...words.map(w=>w.bbox.x0)), x1:Math.max(...words.map(w=>w.bbox.x1)),
+          y0:Math.min(...words.map(w=>w.bbox.y0)), y1:Math.max(...words.map(w=>w.bbox.y1)),
+        };
+        const text = words.map(w=>w.text.trim()).join(' ');
+        lines.push({...line(text,box),words});
+      }
+    }
+  }
+  return {lines,omitted};
 }
 
 const topDown = (a, b) => a.center - b.center || a.box.x0 - b.box.x0;

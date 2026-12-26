@@ -38,6 +38,7 @@ try {
   await page.evaluate(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.clip=text;}}});
     const canvas=document.createElement('canvas');
+    window.cameraCanvas=canvas;
     canvas.width=1200;
     canvas.height=800;
     window.printLines=lines=>{
@@ -73,7 +74,11 @@ try {
     }catch(e){console.error(await page.locator('#live-status').textContent(),await getLines());throw e;}
   };
   const stopped=async()=>assert(await page.evaluate(()=>window.testTrack.readyState==='ended' && !document.querySelector('#live-feed').srcObject));
+  await page.evaluate(()=>window.printLines(['Temporary frame']));
   await open();
+  await page.waitForFunction(()=>document.getElementById('live-status').textContent.includes('checks the text'));
+  assert.deepEqual(await getLines(),[]);
+  await page.evaluate(()=>window.printLines(['Garden Cafe','Green tea','Fresh bread']));
   await waitLines(3);
   const first=['Garden Cafe','Green tea','Fresh bread'];
   assert.deepEqual(await getLines(),first);
@@ -91,7 +96,14 @@ try {
   if(process.env.LIVE_SHOTS)await page.locator('#live-dialog').screenshot({path:process.env.LIVE_SHOTS+'/live.png'});
   await page.click('#live-toggle');
   await stopped();
-  await page.evaluate(()=>window.printLines(['Library card']));
+  await page.evaluate(()=>{
+    const c=window.cameraCanvas.getContext('2d');
+    c.fillStyle='#16181d';
+    c.fillRect(0,0,1200,800);
+    c.fillStyle='#f9faff';
+    c.font='18px Arial';
+    c.fillText('Library card',100,160);
+  });
   await page.waitForTimeout(950);
   assert.deepEqual(await getLines(),all);
   await page.click('#live-toggle');

@@ -9,7 +9,7 @@ function changed(session,video) {
   ctx.drawImage(video,0,0,thumbnail.width,thumbnail.height);
   const pixels = ctx.getImageData(0,0,thumbnail.width,thumbnail.height).data;
   const previous = session.previous;
-  if (previous && performance.now()-session.lastRead < 5000) {
+  if (previous && !session.pending && performance.now()-session.lastRead < session.retryAfter) {
     let difference = 0;
     for (let i=1; i<pixels.length; i+=4) difference += Math.abs(pixels[i]-previous[i]);
     if (difference < pixels.length / 4 * 2) return false;
@@ -77,7 +77,7 @@ export function connectLiveScan({onOpen, onRead}) {
     try {
       if (video.readyState >= 2 && video.videoWidth && video.videoHeight && changed(session,video)) {
         const canvas = session.canvas;
-        const scale = Math.min(1,1600 / Math.max(video.videoWidth,video.videoHeight));
+        const scale = Math.min(1,2220 / Math.max(video.videoWidth,video.videoHeight));
         const w = Math.round(video.videoWidth*scale), h = Math.round(video.videoHeight*scale);
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
@@ -88,19 +88,31 @@ export function connectLiveScan({onOpen, onRead}) {
         if (active !== session) return;
         if (current === revision) {
           const ordered = orderPhotoLines(result.lines).lines.map(line=>line.text);
-          if (!ordered.length || result.confidence < 45) {
-            report('Move closer and hold the page steady.');
+          const previous = session.pending;
+          session.pending = null;
+          session.lastRead = performance.now();
+          session.retryAfter = 1800;
+          if (!ordered.length || result.confidence < 75) {
+            report('Move closer and hold still. For a screen, reduce glare and enlarge the text.');
           } else {
-            append(ordered);
-            report(result.unclear || result.confidence < 80
-              ? 'Some words may be unclear. Check the log.'
-              : 'Move down the page, keeping a line in view.');
+            // Confirm the ordered passage together so a changing first line
+            // cannot be appended after the end of its paragraph.
+            if (!previous || previous.length !== ordered.length ||
+                ordered.some((line,index)=>line !== previous[index])) {
+              session.pending = ordered;
+              report('Hold still while the camera checks the text again.');
+            } else {
+              append(ordered);
+              session.retryAfter = 5000;
+              report(result.unclear ? 'Some text was unclear. Move closer to rescan.'
+                : 'Move down the page or screen, keeping a line in view.');
+            }
           }
           controls('Scanning');
         }
       }
       // Never queue frames behind a slow recognition pass on a phone.
-      session.timer = setTimeout(()=>scan(session),650);
+      session.timer = setTimeout(()=>scan(session),session.pending ? 240 : 650);
     } catch (error) {
       if (active === session) stop('Could not read the frame. Start the camera again or scan a photo.',true);
     }
@@ -122,20 +134,25 @@ export function connectLiveScan({onOpen, onRead}) {
     report('Allow camera access to begin.');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio:false, video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}},
+        audio:false, video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},
       });
       if (active !== session) {
         stream.getTracks().forEach(track=>track.stop());
         return;
       }
       video.srcObject = stream;
-      stream.getVideoTracks()[0].addEventListener('ended',()=>{
+      const track = stream.getVideoTracks()[0];
+      if (track.getCapabilities?.().focusMode?.includes('continuous')) {
+        await track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+        if (active !== session) return;
+      }
+      track.addEventListener('ended',()=>{
         if (active === session) stop('Camera disconnected. Reconnect and start again.',true);
       });
       await video.play();
       if (active !== session) return;
       controls('Scanning');
-      report('Looking for printed English…');
+      report('Looking for English text on paper or a screen…');
       session.reader = createPhotoReader(session.controller.signal);
       scan(session);
     } catch (error) {
@@ -154,7 +171,10 @@ export function connectLiveScan({onOpen, onRead}) {
   toggle.addEventListener('click',()=>active ? stop() : start());
   clear.addEventListener('click',()=>{
     revision++;
-    if (active) active.previous = null;
+    if (active) {
+      active.previous = null;
+      active.pending = null;
+    }
     lines.length = 0;
     log.replaceChildren();
     controls(el('state').textContent);

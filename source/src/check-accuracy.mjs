@@ -28,6 +28,11 @@ const menu=['Garden Kitchen','Vegetable curry $8.50','Chicken noodles $6.20','Ho
 const paragraph=['Beyond the river','The little boat crossed the river.','A wooden bridge appeared in the mist.','We reached the village just before noon.'];
 const sign=['Library Entrance','Open daily from 9 am to 6 pm'];
 const fixtures=[
+  ['drawing only',[],{drawing:true}],
+  ['drawing with caption',['Library hours'],{drawing:true}],
+  ['screen light',['Message centre','Your order is ready','Pick up at gate 12'],{screen:true}],
+  ['screen dark',['Reading list','Open the next chapter','Save for later'],{screen:true,inverted:true}],
+  ['screen fine',['Boarding pass','Flight SQ 256','Departure at 10:35 am'],{screen:true,small:true,width:1920,height:1080,inverted:true,noise:5}],
   ['book',paragraph,{}],
   ['menu',menu,{prices:true}],
   ['tilt',paragraph,{tilt:7.5}],
@@ -80,14 +85,26 @@ async function fixture(page,lines,options) {
     ctx.fillStyle=shade(inverted?paper:ink);
     if(blur)ctx.filter='blur('+blur+'px)';
     lines.forEach((text,i)=>{
-      ctx.font=lines.length===1?'53px '+font:i?'43px '+font:'bold 65px Georgia';
-      const y=lines.length===1?122:160+i*98;
+      ctx.font=options.screen?(options.small?'13px Arial':'15px Arial'):lines.length===1?'53px '+font:i?'43px '+font:'bold 65px Georgia';
+      const y=options.screen?120+i*32:lines.length===1?122:160+i*98;
       if(prices && i){
         const j=text.indexOf('$');
         ctx.fillText(text.slice(0,j),115,y);
         ctx.fillText(text.slice(j),850,y);
       }else ctx.fillText(text,100,y);
     });
+    if(options.drawing){
+      ctx.lineWidth=7;
+      ctx.beginPath();
+      ctx.arc(450,360,130,0,Math.PI*2);
+      ctx.moveTo(380,390);
+      ctx.quadraticCurveTo(450,480,520,390);
+      ctx.stroke();
+      ctx.fillRect(390,310,18,22);
+      ctx.fillRect(490,310,18,22);
+      ctx.font='60px Arial';
+      ctx.fillText('☆ ◇ ♡ △ → ≈',615,380);
+    }
     const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
     let random=17;
     for(let y=0,i=0;y<canvas.height;y++){
@@ -143,7 +160,8 @@ try{
     await page.locator('#clear-photo').click();
   }
   assert(count);
-  console.log(JSON.stringify({exact,count,errors,characters,characterErrorRate:(100*errors/characters).toFixed(2)+'%'}));
+  console.log(JSON.stringify({exact,count,errors,characters,characterErrorRate:characters?(100*errors/characters).toFixed(2)+'%':'n/a'}));
+  assert.equal(exact,count,'A recognition fixture produced unexpected text');
 }finally{
   await browser.close();
   await new Promise(resolve=>server.close(resolve));

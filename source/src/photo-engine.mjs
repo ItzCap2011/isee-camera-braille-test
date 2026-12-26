@@ -70,10 +70,10 @@ async function prepareTranslator() {
 // Rate an entire pass. Keep the winning text and coordinates together so a
 // second scan can never introduce duplicate lines or mismatched prices.
 function assess(data) {
-  const lines = recognizedLines(data);
+  const {lines,omitted} = recognizedLines(data);
   const words = lines.flatMap(line => line.words ?? []);
-  const confidence = data.confidence ?? 0;
-  let evidence = 0, unclear = 0, legible = 0;
+  const confidence = words.reduce((sum,word)=>sum+word.confidence,0) / Math.max(1,words.length);
+  let evidence = 0, unclear = omitted, legible = 0;
   for (const word of words) {
     const certainty = word.confidence ?? confidence;
     if (certainty < 70) unclear++;
@@ -104,7 +104,7 @@ export function createPhotoReader(signal, progress = () => {}) {
   async function recognize(source) {
     const image = await preparePhoto(source);
     signal.throwIfAborted();
-    const empty = {lines:[], unclear:0, confidence:0};
+    const empty = {lines:[], unclear:0, confidence:0, legible:0, score:-Infinity};
     if (!image.hasInk || stopped) return empty;
     if (!worker) {
       worker = await createWorker('eng', OEM.LSTM_ONLY, {
@@ -155,7 +155,8 @@ export function createPhotoReader(signal, progress = () => {}) {
     };
     // The projection tells us which axis the lines follow, but not which
     // end is the top of the page. Check the opposite direction on weak reads.
-    if (best.confidence < 60 || (image.sideways && (best.confidence < 80 || best.unclear))) {
+    if (best.confidence < 60 || best.unclear > best.legible / 3 ||
+        (image.sideways && (best.confidence < 80 || best.unclear))) {
       const opposite = image.sideways ? 90 : 180;
       const turned = cleanPage(image,opposite,enhanced);
       if (await retry(turned,PSM.AUTO,false)) {
@@ -175,6 +176,12 @@ export function createPhotoReader(signal, progress = () => {}) {
         const second = enhanced ? selected : cleanPage(image,direction,true);
         await retry(second,PSM.SPARSE_TEXT,!image.tilt);
       }
+    }
+    // A screen can have small, widely separated labels and light text on dark
+    // panels. Preserve antialiasing on the retry instead of levelling each edge.
+    if (!best.lines.length || best.unclear || best.confidence < 80) {
+      const screen = cleanPage(image,direction,false,2400);
+      await retry(screen,PSM.SPARSE_TEXT,false);
     }
     return best;
   }

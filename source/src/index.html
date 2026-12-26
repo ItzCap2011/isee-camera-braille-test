@@ -20,9 +20,9 @@
 <main class="frame">
   <section class="intro" aria-labelledby="title">
     <div>
-      <div class="release-note"><span>v1.3</span> Reader orientation and speech update</div>
+      <div class="release-note"><span>v1.4</span> Photo and live text recognition</div>
       <h1 id="title">From print to Braille</h1>
-      <p>Scan printed English with your camera, then read it in Braille or listen aloud.</p>
+      <p>Scan English text on paper or a screen, then read it in Braille or listen aloud.</p>
       <div class="feature-tags"><span>Planned phone-free reader</span><span>Planned offline processing on the board</span><span>Clear or tinted camera glasses</span></div>
       <div class="intro-actions">
         <button type="button" class="control photo-primary" data-open-live aria-haspopup="dialog">{{video}} Live scan</button>
@@ -93,7 +93,7 @@
           <input type="file" id="photo-source-camera" accept="image/*" capture="environment" hidden>
           <input type="file" id="photo-source-file" accept="image/*" hidden>
         </div>
-        <p class="simulation-note">Frame one page or menu at a time in good light. Photo reading happens in this browser.</p>
+        <p class="simulation-note">Fill the frame with the text. For screens, avoid glare or upload a screenshot. Photos are processed in this browser.</p>
         <p id="camera-message" class="photo-feedback" role="alert" data-state="error" hidden></p>
       </div>
       <div class="photo-session" id="photo-session" hidden>
@@ -249,7 +249,7 @@
     <section aria-labelledby="log-title">
       <div class="live-label"><h3 id="log-title">Scanned text</h3><span id="live-count">0 lines</span></div>
       <div class="live-paper">
-        <p id="live-empty">Hold the page steady. New lines will appear here in reading order.</p>
+        <p id="live-empty">Hold the camera steady over a page or screen. Lines appear after two matching scans.</p>
         <div role="log" aria-labelledby="log-title" aria-relevant="additions" tabindex="0" id="live-scroll">
           <ol id="live-lines"></ol>
         </div>

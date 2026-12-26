@@ -284,7 +284,7 @@ function photoStatus(entry) {
     :entry.actualLayout==='single'?'Read across rows.':'Showing text in the recognition engine’s order.';
   const fallback=layoutSelect.value==='columns' && entry.actualLayout!=='columns'
     ? ' Two distinct columns could not be separated.' : '';
-  const warning=entry.needsReview?' Some text is unclear. Check the result or take a closer photo.':'';
+  const warning=entry.needsReview?' Some words may be missing or unclear. Check the result or take a closer photo.':'';
   setPhotoProgress(count+(count===1?' line':' lines')+' recognised. '+result+fallback+warning);
 }
 
@@ -394,7 +394,7 @@ async function scanPhoto(file) {
       }),
     ]);
     if(photo!==entry || signal.aborted) return;
-    if(!reading.lines.length) throw new Error('No printed text was found. Move closer, keep the page flat and try another photo.');
+    if(!reading.lines.length) throw new Error('No printed text could be read reliably. Crop around the words or upload a clearer photo or screenshot.');
     entry.detected=reading.lines;
     entry.needsReview=reading.unclear>0 || reading.confidence<80;
     entry.translator=translator;
